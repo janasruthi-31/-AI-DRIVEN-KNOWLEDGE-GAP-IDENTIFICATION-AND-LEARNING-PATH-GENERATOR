@@ -1,0 +1,68 @@
+Service Classes
+service/GapService.java
+package com.learnpath.ai.service; import org.springframework.stereotype.Service;
+@Service public class GapService{public String classify(int s,int t){int p=t==0?0:s*100/t;return p<50?"Weak":p<75?"Moderate":"Strong";}}
+service/PasswordService.java
+package com.learnpath.ai.service; import org.springframework.stereotype.Service; import java.security.MessageDigest; import java.nio.charset.StandardCharsets;
+@Service public class PasswordService{public String hash(String s){try{byte[] b=MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8));StringBuilder x=new StringBuilder();for(byte v:b)x.append(String.format("%02x",v));return x.toString();}catch(Exception e){throw new IllegalStateException(e);}}}
+service/SeedData.java
+package com.learnpath.ai.service;
+import org.springframework.stereotype.Component;import org.springframework.boot.CommandLineRunner;import com.learnpath.ai.model.*;import com.learnpath.ai.repo.*;import java.time.LocalDate;
+@Component public class SeedData implements CommandLineRunner{
+UserRepo u;SubjectRepo s;TopicRepo t;QuestionRepo q;ResourceRepo r;TestRepo tests;PasswordService p;
+SeedData(UserRepo u,SubjectRepo s,TopicRepo t,QuestionRepo q,ResourceRepo r,TestRepo tests,PasswordService p){this.u=u;this.s=s;this.t=t;this.q=q;this.r=r;this.tests=tests;this.p=p;}
+public void run(String...x){if(u.count()==0){u.save(new User("Admin User","admin@learnpath.com",p.hash("admin123"),Role.ADMIN));u.save(new User("Janasruthi VS","student@learnpath.com",p.hash("student123"),Role.STUDENT));}
+if(s.count()>0)return; Subject j=s.save(new Subject("Java Programming")),d=s.save(new Subject("Data Structures")),w=s.save(new Subject("Web Technologies"));
+Topic oop=t.save(new Topic("OOP Concepts","High",j)),inh=t.save(new Topic("Inheritance","High",j)),ex=t.save(new Topic("Exception Handling","Medium",j)),jdbc=t.save(new Topic("JDBC & MySQL","Medium",j)),arr=t.save(new Topic("Arrays","Medium",d)),tree=t.save(new Topic("Trees","High",d)),html=t.save(new Topic("HTML & CSS","Low",w)),js=t.save(new Topic("JavaScript","Medium",w));
+q.save(new Question("Which keyword is used to inherit a class in Java?","implements","extends","inherits","super","B",j,inh));q.save(new Question("Which OOP concept hides implementation details?","Inheritance","Encapsulation","Compilation","Package","B",j,oop));q.save(new Question("Which block is used to handle an exception?","try-catch","switch","for","main","A",j,ex));q.save(new Question("Which API connects Java to MySQL?","JDBC","Swing","AWT","JSP","A",j,jdbc));q.save(new Question("Which concept allows one method name to behave differently?","Encapsulation","Polymorphism","Compilation","Casting","B",j,oop));q.save(new Question("Which is useful for parameterized SQL?","PreparedStatement","Scanner","Thread","ArrayList","A",j,jdbc));q.save(new Question("Which keyword is used for a subclass?","extends","static","final","new","A",j,inh));q.save(new Question("What is the purpose of finally?","Looping","Cleanup","Inheritance","Import","B",j,ex));q.save(new Question("Array indexing starts from?","0","1","-1","Depends","A",d,arr));q.save(new Question("A binary tree node can have at most?","1","2","3","4","B",d,tree));q.save(new Question("CSS mainly controls?","Presentation","Database","Bytecode","Authentication","A",w,html));q.save(new Question("Which language adds browser interactivity?","SQL","JavaScript","JDBC","XML","B",w,js));
+r.save(new Resource("Java OOP Basics","VIDEO","https://www.youtube.com/results?search_query=java+oops+tutorial",oop));r.save(new Resource("Inheritance Tutorial","VIDEO","https://www.youtube.com/results?search_query=java+inheritance+tutorial",inh));r.save(new Resource("Exception Handling","VIDEO","https://www.youtube.com/results?search_query=java+exception+handling+tutorial",ex));r.save(new Resource("JDBC MySQL","VIDEO","https://www.youtube.com/results?search_query=java+jdbc+mysql+tutorial",jdbc));r.save(new Resource("Data Structures Arrays","VIDEO","https://www.youtube.com/results?search_query=data+structures+arrays",arr));r.save(new Resource("HTML CSS Basics","VIDEO","https://www.youtube.com/results?search_query=html+css+beginners",html));
+tests.save(new TestSchedule("Java OOP Weekly Test",LocalDate.now().plusDays(2),"OOP, inheritance and polymorphism",j));tests.save(new TestSchedule("JDBC Practice Test",LocalDate.now().plusDays(5),"JDBC and SQL",j));tests.save(new TestSchedule("Data Structures Mini Test",LocalDate.now().plusDays(7),"Arrays and trees",d));}}
+Entity and Model Classes
+model/Attempt.java
+package com.learnpath.ai.model; import jakarta.persistence.*; import java.time.LocalDateTime;
+@Entity public class Attempt{@Id @GeneratedValue(strategy=GenerationType.IDENTITY) Long id; int score,total; LocalDateTime at=LocalDateTime.now(); @ManyToOne User user; @ManyToOne Subject subject; public Attempt(){} public Attempt(User u,Subject s,int sc,int t){user=u;subject=s;score=sc;total=t;} public Long getId(){return id;} public int getScore(){return score;} public int getTotal(){return total;} public LocalDateTime getAt(){return at;} public Subject getSubject(){return subject;}}
+model/Mistake.java
+package com.learnpath.ai.model; import jakarta.persistence.*; import java.time.LocalDateTime;
+@Entity public class Mistake{@Id @GeneratedValue(strategy=GenerationType.IDENTITY) Long id; String selected,correct; LocalDateTime at=LocalDateTime.now(); @ManyToOne User user; @ManyToOne Question question; public Mistake(){} public Mistake(User u,Question q,String s){user=u;question=q;selected=s;correct=q.getCorrect();} public String getSelected(){return selected;} public String getCorrect(){return correct;} public Question getQuestion(){return question;} public LocalDateTime getAt(){return at;}}
+model/Question.java
+package com.learnpath.ai.model; import jakarta.persistence.*;
+@Entity public class Question{@Id @GeneratedValue(strategy=GenerationType.IDENTITY) Long id; @Column(length=1000) String text; String a,b,c,d,correct; @ManyToOne Subject subject; @ManyToOne Topic topic; public Question(){} public Question(String t,String a,String b,String c,String d,String co,Subject s,Topic tp){text=t;this.a=a;this.b=b;this.c=c;this.d=d;correct=co;subject=s;topic=tp;} public Long getId(){return id;} public String getText(){return text;} public String getA(){return a;} public String getB(){return b;} public String getC(){return c;} public String getD(){return d;} public String getCorrect(){return correct;} public Subject getSubject(){return subject;} public Topic getTopic(){return topic;}}
+model/Resource.java
+package com.learnpath.ai.model; import jakarta.persistence.*;
+@Entity public class Resource{@Id @GeneratedValue(strategy=GenerationType.IDENTITY) Long id; String title,type,url; @ManyToOne Topic topic; public Resource(){} public Resource(String t,String ty,String u,Topic tp){title=t;type=ty;url=u;topic=tp;} public String getTitle(){return title;} public String getType(){return type;} public String getUrl(){return url;} public Topic getTopic(){return topic;}}
+model/Role.java
+package com.learnpath.ai.model; public enum Role{STUDENT,ADMIN}
+model/Subject.java
+package com.learnpath.ai.model; import jakarta.persistence.*;
+@Entity public class Subject{@Id @GeneratedValue(strategy=GenerationType.IDENTITY) Long id; @Column(nullable=false,unique=true) String name; public Subject(){} public Subject(String n){name=n;} public Long getId(){return id;} public String getName(){return name;}}
+model/TestSchedule.java
+package com.learnpath.ai.model; import jakarta.persistence.*; import java.time.LocalDate;
+@Entity public class TestSchedule{@Id @GeneratedValue(strategy=GenerationType.IDENTITY) Long id; String title,description; LocalDate testDate; @ManyToOne Subject subject; public TestSchedule(){} public TestSchedule(String t,LocalDate d,String de,Subject s){title=t;testDate=d;description=de;subject=s;} public String getTitle(){return title;} public LocalDate getTestDate(){return testDate;} public String getDescription(){return description;} public Subject getSubject(){return subject;}}
+model/Topic.java
+package com.learnpath.ai.model; import jakarta.persistence.*;
+@Entity public class Topic{@Id @GeneratedValue(strategy=GenerationType.IDENTITY) Long id; @Column(nullable=false) String name; String priority; @ManyToOne Subject subject; public Topic(){} public Topic(String n,String p,Subject s){name=n;priority=p;subject=s;} public Long getId(){return id;} public String getName(){return name;} public String getPriority(){return priority;} public Subject getSubject(){return subject;}}
+model/User.java
+package com.learnpath.ai.model;
+import jakarta.persistence.*; import java.time.LocalDateTime;
+@Entity @Table(name="users") public class User{
+@Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id; @Column(nullable=false) private String name; @Column(nullable=false,unique=true) private String email; @Column(nullable=false) private String password; @Enumerated(EnumType.STRING) private Role role=Role.STUDENT; private LocalDateTime createdAt=LocalDateTime.now();
+public User(){} public User(String n,String e,String p,Role r){name=n;email=e;password=p;role=r;}
+public Long getId(){return id;} public String getName(){return name;} public String getEmail(){return email;} public String getPassword(){return password;} public Role getRole(){return role;} public LocalDateTime getCreatedAt(){return createdAt;}
+}
+Repository Interfaces
+repo/AttemptRepo.java
+package com.learnpath.ai.repo; import org.springframework.data.jpa.repository.JpaRepository; import java.util.*; import com.learnpath.ai.model.*; public interface AttemptRepo extends JpaRepository<Attempt,Long>{List<Attempt> findByUserIdOrderByAtDesc(Long id);}
+repo/MistakeRepo.java
+package com.learnpath.ai.repo; import org.springframework.data.jpa.repository.JpaRepository; import java.util.*; import com.learnpath.ai.model.*; public interface MistakeRepo extends JpaRepository<Mistake,Long>{List<Mistake> findByUserIdOrderByAtDesc(Long id); long countByUserId(Long id);}
+repo/QuestionRepo.java
+package com.learnpath.ai.repo; import org.springframework.data.jpa.repository.JpaRepository; import java.util.*; import com.learnpath.ai.model.*; public interface QuestionRepo extends JpaRepository<Question,Long>{List<Question> findTop10BySubjectIdOrderByIdAsc(Long id);}
+repo/ResourceRepo.java
+package com.learnpath.ai.repo; import org.springframework.data.jpa.repository.JpaRepository; import java.util.*; import com.learnpath.ai.model.*; public interface ResourceRepo extends JpaRepository<Resource,Long>{}
+repo/SubjectRepo.java
+package com.learnpath.ai.repo; import org.springframework.data.jpa.repository.JpaRepository; import java.util.*; import com.learnpath.ai.model.*; public interface SubjectRepo extends JpaRepository<Subject,Long>{}
+repo/TestRepo.java
+package com.learnpath.ai.repo; import org.springframework.data.jpa.repository.JpaRepository; import java.util.*; import com.learnpath.ai.model.*; public interface TestRepo extends JpaRepository<TestSchedule,Long>{List<TestSchedule> findAllByOrderByTestDateAsc();}
+repo/TopicRepo.java
+package com.learnpath.ai.repo; import org.springframework.data.jpa.repository.JpaRepository; import java.util.*; import com.learnpath.ai.model.*; public interface TopicRepo extends JpaRepository<Topic,Long>{}
+repo/UserRepo.java
+package com.learnpath.ai.repo; import org.springframework.data.jpa.repository.JpaRepository; import java.util.*; import com.learnpath.ai.model.*; public interface UserRepo extends JpaRepository<User,Long>{Optional<User> findByEmail(String email); long countByRole(Role role);}
